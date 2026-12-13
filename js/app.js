@@ -1,0 +1,150 @@
+(function () {
+  const $ = s => document.querySelector(s), C = CONFIG, itemLabel = i => (Items.D[i.item] && Items.D[i.item].n) || ({ red: 'Quà đỏ', gold: 'Quà vàng', pine: 'Thiệp thông' })[i.card] || '';
+  const open = id => $('#' + id).classList.add('on'), close = id => { $('#' + id).classList.remove('on'); if (id === 'wishModal') Scene3D.focus(false); };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const m = b.closest('.modal'); m.classList.remove('on'); if (m.id === 'wishModal') Scene3D.focus(false); });
+  $('#mode').textContent = Store.mode === 'local' ? 'Chế độ thử: lời chúc lưu trong trình duyệt này' : '';
+
+  // Form lời chúc + bộ đếm
+  let card = 'red'; const msg = $('#msg'), cnt = $('#cnt'), warn = $('#warn'), send = $('#send'), anon = $('#anon');
+  const words = t => t.trim() ? t.trim().split(/\s+/).length : 0;
+  function count() {
+    let v = msg.value, w = words(v), note = '';
+    if (w > C.maxWords) { v = v.trim().split(/\s+/).slice(0, C.maxWords).join(' '); msg.value = v; w = C.maxWords; note = 'Đã đạt giới hạn ' + C.maxWords + ' từ.'; }
+    else if (v.length >= C.maxChars) note = 'Đã đạt giới hạn ' + C.maxChars + ' ký tự.';
+    warn.textContent = note; cnt.textContent = `${w}/${C.maxWords} từ · ${v.length}/${C.maxChars} ký tự`; cnt.classList.toggle('full', !!note);
+    send.disabled = !v.trim() || (!anon.checked && !$('#name').value.trim());
+  }
+  msg.addEventListener('input', count); $('#name').addEventListener('input', count);
+  let item = 'gift_red', built = false, spot = null;
+  function pick(k) { const ch = k !== item; item = k; if (ch) spot = null; refreshSpot(); document.querySelectorAll('.tile').forEach(t => t.setAttribute('aria-checked', t.dataset.item === k)); }
+  function build() {
+    if (built) return; built = true;
+    [['tree', '#gTree'], ['floor', '#gFloor']].forEach(([g, sel]) => Object.keys(Items.D).filter(k => Items.D[k].g === g).forEach(k => {
+      const b = document.createElement('button'), im = new Image(), sp = document.createElement('span'); b.type = 'button'; b.className = 'tile'; b.dataset.item = k; b.setAttribute('role', 'radio');
+      try { im.src = Items.thumb(k); } catch (e) { } im.alt = ''; sp.textContent = Items.D[k].n; b.append(im, sp); b.onclick = () => pick(k); $(sel).append(b);
+    }));
+    Items.thumbDone();
+  }
+  // Chọn chỗ đặt món đồ: ẩn form, vào chế độ chạm vào cây rồi quay lại form
+  function refreshSpot() { $('#pickSpot').textContent = Items.D[item].g === 'tree' ? 'Chọn chỗ treo trên cây' : 'Chọn chỗ đặt dưới đất'; $('#spotNote').textContent = spot ? 'Đã chọn chỗ. Bạn có thể chọn lại.' : 'Không chọn thì mình tự tìm chỗ giúp bạn.'; }
+  $('#pickSpot').onclick = () => { $('#wishModal').classList.remove('on'); Place.start(item, p => { if (p) spot = p; refreshSpot(); open('wishModal'); Scene3D.focus(true); }, spot); };
+  // Gửi ẩn danh: bỏ qua ô tên, không hiện tên trên món đồ
+  function syncAnon() { const a = anon.checked; $('#nameRow').hidden = a; $('#showRow').hidden = a; $('#name').required = !a; count(); }
+  anon.onchange = syncAnon;
+  // Đính kèm ảnh: nén thành JPEG nhỏ ngay trong trình duyệt (tối đa 3 ảnh), chỉ chủ nhân xem được
+  const imgs = [];
+  async function shrink(file) {
+    let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bmp = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+    let sc = Math.min(1, 900 / Math.max(bmp.width, bmp.height)), q = .78, out;
+    for (let k = 0; k < 8; k++) {
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', q); if (out.length < 230000) break; q = Math.max(.5, q - .08); sc *= .85;
+    }
+    return out;
+  }
+  function renderThumbs() {
+    const box = $('#thumbs'); box.innerHTML = '';
+    imgs.forEach((u, i) => { const d = document.createElement('div'), im = new Image(), x = document.createElement('button'); d.className = 'thumb'; im.src = u; im.alt = 'Ảnh đính kèm ' + (i + 1); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Bỏ ảnh ' + (i + 1)); x.onclick = () => { imgs.splice(i, 1); renderThumbs(); }; d.append(im, x); box.append(d); });
+    $('#pickImg').disabled = imgs.length >= 3; $('#imgNote').textContent = imgs.length + '/3 ảnh · chỉ chủ nhân xem được';
+  }
+  $('#pickImg').onclick = () => $('#file').click();
+  $('#file').onchange = async e => {
+    const fs = [...e.target.files].slice(0, 3 - imgs.length); e.target.value = ''; warn.textContent = '';
+    for (const f of fs) { try { imgs.push(await shrink(f)); } catch (err) { warn.textContent = 'Không đọc được ảnh "' + f.name + '". Bạn thử ảnh JPG hoặc PNG nhé.'; } }
+    renderThumbs();
+  };
+  Scene3D.onGift = c => { build(); pick({ red: 'gift_red', gold: 'gift_gold', pine: 'gift_pine' }[c] || item); open('wishModal'); Scene3D.focus(true); $('#name').focus({ preventScroll: true }); };
+  $('#wishForm').onsubmit = async e => {
+    e.preventDefault(); send.disabled = true;
+    try {
+      const who = anon.checked ? '' : $('#name').value.trim().normalize('NFC').slice(0, 40);
+      Decor.delay = 3.4; setTimeout(() => Decor.delay = 0, 6000);
+      await Store.send({ name: who || 'Ẩn danh', message: msg.value.trim().normalize('NFC').slice(0, C.maxChars), item, showName: !anon.checked && $('#showName').checked, images: imgs.slice(), pos: spot });
+      $('#thanks').textContent = Thanks.pick(who); e.target.reset(); imgs.length = 0; renderThumbs(); syncAnon(); spot = null; refreshSpot(); close('wishModal'); open('doneModal'); Scene3D.pulse(); setTimeout(() => close('doneModal'), 3200);
+    } catch (err) { warn.textContent = 'Chưa gửi được: ' + err.message + '. Bạn thử lại nhé.'; send.disabled = false; }
+  };
+
+  // Luồng chủ nhân: bấm 5 lần vào ngôi sao (hoặc thêm #owner vào URL)
+  async function showList() {
+    try {
+      const items = await Store.list(), box = $('#items'); last = items; box.innerHTML = '';
+      if (!items.length) box.textContent = 'Chưa có lời chúc nào. Khi có người gửi, lời chúc sẽ hiện ở đây.';
+      items.forEach(i => {
+        const d = document.createElement('article'), h = document.createElement('h3'), t = document.createElement('time'), p = document.createElement('p'), x = document.createElement('button');
+        h.textContent = i.name; t.textContent = [itemLabel(i), i.createdAt ? new Date(i.createdAt).toLocaleString('vi-VN') : ''].filter(Boolean).join(', ');
+        p.textContent = i.message; x.textContent = 'Xóa';
+        x.onclick = async () => { if (confirm('Xóa lời chúc này?')) { await Store.remove(i.id); showList(); } };
+        const pics = document.createElement('div'); pics.className = 'pics';
+        (i.images || []).forEach(u => { const im = new Image(); im.src = u; im.alt = 'Ảnh đính kèm'; im.onclick = () => im.classList.toggle('big'); pics.append(im); });
+        d.append(h, t, p, pics, x); box.append(d);
+      });
+      close('loginModal'); open('listModal');
+    } catch (err) { $('#lerr').textContent = err.message; open('loginModal'); }
+  }
+  Scene3D.onStar = async () => (await Store.isOwner()) ? showList() : open('loginModal');
+  if (location.hash === '#owner') open('loginModal');
+  $('#loginForm').onsubmit = async e => {
+    e.preventDefault(); $('#lerr').textContent = '';
+    try { await Store.login($('#em').value.trim(), $('#pw').value); $('#pw').value = ''; showList(); }
+    catch (err) { $('#lerr').textContent = err.message; }
+  };
+  $('#logout').onclick = async () => { await Store.logout(); close('listModal'); $('#items').innerHTML = ''; };
+
+  // Nhạc không lời: "Đêm Thánh Vô Cùng" (Stille Nacht, F. X. Gruber, 1818, thuộc phạm vi công cộng), tự tổng hợp bằng Web Audio
+  const btn = $('#music'), lab = btn.querySelector('span');
+  let ac, out, wet, on = false, started = false, timer, audio, bar = 0, nextT = 0, last = [];
+  const P = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 }, hz = m => 440 * Math.pow(2, (m - 69) / 12), nt = s => P[s[0]] + (s[1] - 4) * 12, E8 = .46;
+  const L = [['G4',3,'A4',1,'G4',2],['E4',6],['G4',3,'A4',1,'G4',2],['E4',6],['D5',4,'D5',2],['B4',6],['C5',4,'C5',2],['G4',6],['A4',4,'A4',2],['C5',3,'B4',1,'A4',2],['G4',3,'A4',1,'G4',2],['E4',6],['A4',4,'A4',2],['C5',3,'B4',1,'A4',2],['G4',3,'A4',1,'G4',2],['E4',6],['D5',4,'D5',2],['F5',3,'D5',1,'B4',2],['C5',6],['E5',6],['C5',3,'G4',1,'E4',2],['G4',3,'F4',1,'D4',2],['C4',6],['C4',6]];
+  const CH = [48,48,48,48,43,43,48,48,41,41,48,48,41,41,48,48,43,43,48,48,48,43,48,48];
+  function tone(m, t, d, v) {
+    const f = hz(m), g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(f * 5, 4500);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+    [[1, 1], [2, .28], [3, .1]].forEach(([k, a]) => { const o = ac.createOscillator(), pg = ac.createGain(); o.frequency.value = f * k; pg.gain.value = a; o.connect(pg); pg.connect(g); o.start(t); o.stop(t + d + .05); });
+    g.connect(lp); lp.connect(out); lp.connect(wet);
+  }
+  function pad(root, t, d) {
+    [0, 4, 7].forEach(k => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = hz(root + k + 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.012, t + .9); g.gain.linearRampToValueAtTime(0, t + d + .9); o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + d + 1); });
+  }
+  function schedule() {
+    while (nextT < ac.currentTime + 4) {
+      const b = L[bar], root = CH[bar]; let t = nextT;
+      pad(root, t, 6 * E8); tone(root - 12, t, 5 * E8, .12);
+      [0, 1, 2, 1, 2, 1].forEach((k, i) => tone(root + 12 + [0, 4, 7][k], t + i * E8, 2 * E8, .035));
+      for (let i = 0; i < b.length; i += 2) { tone(nt(b[i]), t, b[i + 1] * E8 * 1.2, .17); t += b[i + 1] * E8; }
+      nextT += 6 * E8; if (++bar >= L.length) { bar = 0; nextT += 3; }
+    }
+    timer = setTimeout(schedule, 1000);
+  }
+  function startSynth() {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    if (!out) {
+      const master = ac.createGain(), comp = ac.createDynamicsCompressor(); master.gain.value = .9; master.connect(comp); comp.connect(ac.destination);
+      out = ac.createGain(); out.gain.value = .75; out.connect(master);
+      const cv = ac.createConvolver(), len = ac.sampleRate * 3, buf = ac.createBuffer(2, len, ac.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); }
+      cv.buffer = buf; wet = ac.createGain(); wet.gain.value = .5; wet.connect(cv); cv.connect(master);
+    }
+    if (!started) { started = true; nextT = ac.currentTime + .3; }
+    schedule();
+  }
+  function setMusic(v) {
+    on = v; btn.setAttribute('aria-pressed', v); lab.textContent = v ? 'Đang phát nhạc' : 'Nhạc nền';
+    if (C.musicFile) { audio = audio || Object.assign(new Audio(C.musicFile), { loop: true, volume: .5 }); if (v) audio.play().catch(() => { C.musicFile = ''; startSynth(); }); else audio.pause(); return; }
+    if (v) startSynth(); else { clearTimeout(timer); ac && ac.suspend(); }
+  }
+  btn.onclick = () => setMusic(!on);
+
+  // Màn vào, thẻ nhãn, đếm ngược, xuất dữ liệu
+  $('#enter').onclick = () => { document.body.classList.add('ready'); Scene3D.intro && Scene3D.intro(); Decor.go(); if (!on) setMusic(true); };
+  document.querySelectorAll('button.tag').forEach(b => b.onclick = () => Scene3D.onGift(b.dataset.card || 'red'));
+  { const n = new Date(), x = new Date(n.getFullYear(), 11, 25); if (n > new Date(n.getFullYear(), 11, 26)) x.setFullYear(x.getFullYear() + 1);
+    const dd = Math.ceil((x - n) / 864e5); $('#cd').textContent = dd > 0 ? `còn ${dd} ngày` : 'Giáng sinh an lành'; }
+  $('#export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(last, null, 2)], { type: 'application/json' })); a.download = 'loi-chuc.json'; a.click(); };
+  // Món đồ của bạn bè: tải, hiển thị và chú thích khi rê chuột / chạm
+  const tip = $('#tip'); let tipT;
+  const showTip = (o, e) => { tip.textContent = o.userData.label; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.classList.add('on'); };
+  Scene3D.onHover = (o, e) => (o && o.userData.type === 'deco') ? showTip(o, e) : tip.classList.remove('on');
+  Scene3D.onDeco = (o, e) => { showTip(o, e); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), 2200); };
+  Store.decos(Decor.sync);
+})();

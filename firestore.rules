@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == "puyen8698@gmail.com"   
+    }
+    function validItem(i) {
+      return i in ['ball_red','ball_gold','ball_pine','ball_cream','gingerbread','reindeer','snowman','candy','bell','star','snowflake','heart','stocking','mitten','bow','santahat','gift_red','gift_gold','gift_pine'];
+    }
+   
+    function okImg(l, i) {
+      return l.size() <= i || (l[i] is string && l[i].size() < 280000 && l[i].matches('data:image/jpeg;base64,.*'));
+    }
+    function validImages(d) {
+      return !('images' in d) || (d.images is list && d.images.size() <= 3 && okImg(d.images, 0) && okImg(d.images, 1) && okImg(d.images, 2));
+    }
+    function validWish(d) {
+      return d.keys().hasOnly(['name','message','item','images','createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.message is string && d.message.size() > 0 && d.message.size() <= 600
+        && validImages(d) && validItem(d.item) && d.createdAt == request.time;
+    }
+    function num(v, lo, hi) { return v is number && v >= lo && v <= hi; }
+    function validPos(d) {
+      return !('p' in d) || (d.p is list && d.p.size() >= 2 && d.p.size() <= 3 && num(d.p[0], -10, 10) && num(d.p[1], -10, 10) && (d.p.size() < 3 || num(d.p[2], 0, 1)));
+    }
+    function validDeco(d) {
+      return d.keys().hasOnly(['item','from','p','createdAt'])
+        && validItem(d.item) && d.from is string && d.from.size() <= 24 && validPos(d) && d.createdAt == request.time;
+    }
+    match /wishes/{id} {
+      allow create: if validWish(request.resource.data);
+      allow read, update, delete: if isOwner();
+    }
+    match /decorations/{id} {
+      allow read: if true;
+      allow create: if validDeco(request.resource.data);
+      allow update, delete: if isOwner();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
