@@ -23,6 +23,7 @@
     let x = 0, z = 0; for (let k = 0; k < 12; k++) { const a = FRONT + (r() - .5) * 4.2, d = 2.3 + r() * 1.4; x = Math.cos(a) * d; z = Math.sin(a) * d; if (AVOID.every(p => Math.hypot(p[0] - x, p[1] - z) > 1)) break; } return [x, z];
   };
   D.go = () => { D.went = true; objs.forEach(o => { const u = o.userData; if (u.t0 === Infinity) u.t0 = cur + 2.4 + u.idx * .07; }); }; // món đồ có sẵn bắt đầu rơi vào cây sau màn bay vào
+  D.count = () => objs.size;
   D.sync = list => {
     const ids = new Set(list.map(d => d.id));
     objs.forEach((o, id) => { if (!ids.has(id)) { X.scene.remove(o); X.hit.splice(X.hit.indexOf(o), 1); objs.delete(id); } });

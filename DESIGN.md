@@ -1,20 +1,19 @@
 # DESIGN.md — Hòm thư Giáng sinh
-Hướng thiết kế: không khí đêm đông ấm, đồ thủ công (nỉ, giấy, gỗ). Không glow, không kính mờ, không emoji làm icon, không chữ gradient. Chưa dựa trên khảo sát website thật (không có UXKIN); chọn theo brief.
+Hướng thiết kế: tờ rơi thủ công kiểu "taplink" Giáng sinh: nền vải caro đỏ - kem thêu cây thông, thẻ kem bo nhẹ, thẻ quà giấy kraft, phong bì đỏ có giấy kẻ dòng, nút viên thuốc xanh lá đậm. Không glow, không kính mờ, không gradient chữ, không emoji làm icon.
 
 ## Màu (vai trò)
-- night #14231d nền cảnh/màn vào · pine #1f4a3a cây thông, nhấn phụ
-- wine #7a1f2e nút chính (chữ kem, tương phản ~9:1) · wine-d #5e1623 hover
-- brass #c4a05a viền, focus ring, ngôi sao · cream #f3e9d4 chữ trên nền tối
-- paper #f8f0de nền modal/thẻ · ink #2b1d18 chữ chính · ink2 #5b4a40 chữ phụ · line #dccdaa viền · err #9e2230
+- red #a3141f nút phụ, tiêu đề, phong bì · red-d #7d0f17 hover, nắp phong bì
+- green #1f4a2c nút chính, khối chọn món đồ · cream #fdf1dc thẻ · kraft #d4c0a0 thẻ quà, nhãn 3D
+- ink #6e1119 chữ trên thẻ kem (tương phản cao) · plaid: caro đỏ 66% trên nền #dccaa8
 
 ## Chữ
-- Be Vietnam Pro 400/600 (UI, thiết kế cho tiếng Việt) · Lora 600 (tiêu đề). Cả hai có đủ dấu tiếng Việt.
-- Thang: 13 / 14 / 16 / 20 / 28 / 34. Thân bài 16px.
+- Cormorant 700 viết hoa (tiêu đề chính) · Great Vibes (dòng viết tay nhấn) · Afacad (mọi chỗ còn lại, 16-19px). Cả ba tự lưu trong assets/fonts, đủ dấu tiếng Việt.
 
-## Hình khối, độ sâu, chuyển động
-- Bo góc 12px (nút/ô nhập), 999px (thẻ nhãn). Một bóng đổ duy nhất: 0 12px 40px rgba(0,0,0,.35).
-- Chuyển động chỉ để phản hồi hành động (mở modal, camera lia vào, thư vào hòm). Tôn trọng prefers-reduced-motion.
-- Nút: chính (nền wine), phụ (viền wine, nền trong), cao tối thiểu 44px, có focus-visible.
+## Thành phần
+- Thẻ: bo 10px, bóng đổ một lớp, hoa tuyết hồng nhạt làm họa tiết. Thẻ quà kraft: cắt góc, lỗ xỏ dây, xoay lệch nhẹ; món chọn có viền đỏ.
+- Phong bì: nắp đỏ sẫm, chữ "Lời chúc" viết tay, giấy kẻ dòng nghiêng nhẹ, kẹp giấy vàng.
+- Ô chọn là hình bánh gừng (rỗng = chưa chọn, đặc = đã chọn). Ô nhập chỉ có đường kẻ dưới.
+- Nút: cao tối thiểu 48px, chữ hoa nhỏ giãn chữ, focus-visible rõ.
 
 ## 3D
-- Đèn mềm (hemisphere + 1 đèn ấm có bóng đổ mềm), tone mapping ACES, vật liệu nhám, cạnh bo tròn, mặt đất gò tuyết, tuyết hạt tròn mờ. Không bloom (thêm ?glow vào URL nếu muốn thử).
+- Tán thông dày từ hàng nghìn cành kim, ánh sáng ấm có bóng đổ mềm, tone mapping ACES. Không bloom (thêm ?glow nếu muốn thử).

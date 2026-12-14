@@ -3,40 +3,66 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
       return request.auth != null
-        && request.auth.token.email == "puyen8698@gmail.com"   
+        && request.auth.token.email == "owner@example.com"   // ĐỔI thành email của bạn
+    }
+    // Hẹn ngày mở hòm thư: 00:00 ngày 24/12 giờ Việt Nam (UTC+7) = 17:00 ngày 23/12 UTC. Sửa năm/ngày cho khớp openDate trong js/config.js.
+    function opened() {
+      return request.time >= timestamp.date(2026, 12, 23) + duration.time(17, 0, 0, 0);
+    }
+    // Chống gửi rác: mỗi tài khoản ẩn danh có một tài liệu limits/{uid}. Mỗi lần gửi phải cập nhật nó trong cùng một batch:
+    // cách lần trước ít nhất 45 giây, n tăng đúng 1, tối đa 30 lần.
+    function limitOk() {
+      let p = /databases/$(database)/documents/limits/$(request.auth.uid);
+      return request.auth != null
+        && getAfter(p).data.t == request.time
+        && getAfter(p).data.n <= 30
+        && (exists(p)
+            ? (get(p).data.t < request.time - duration.value(45, 's') && getAfter(p).data.n == get(p).data.n + 1)
+            : getAfter(p).data.n == 1);
     }
     function validItem(i) {
       return i in ['ball_red','ball_gold','ball_pine','ball_cream','gingerbread','reindeer','snowman','candy','bell','star','snowflake','heart','stocking','mitten','bow','santahat','gift_red','gift_gold','gift_pine'];
     }
-   
+    // Ảnh đính kèm (tối đa 3): JPEG đã nén sẵn ở trình duyệt, dạng data URL, mỗi ảnh dưới ~280 KB
     function okImg(l, i) {
       return l.size() <= i || (l[i] is string && l[i].size() < 280000 && l[i].matches('data:image/jpeg;base64,.*'));
     }
     function validImages(d) {
       return !('images' in d) || (d.images is list && d.images.size() <= 3 && okImg(d.images, 0) && okImg(d.images, 1) && okImg(d.images, 2));
     }
+    // Lời nhắn riêng tư: gửi được khi đúng định dạng và qua giới hạn tốc độ; chỉ chủ nhân đọc, và chỉ sau ngày mở
     function validWish(d) {
       return d.keys().hasOnly(['name','message','item','images','createdAt'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 40
         && d.message is string && d.message.size() > 0 && d.message.size() <= 600
         && validImages(d) && validItem(d.item) && d.createdAt == request.time;
     }
+    // Vị trí món đồ do người gửi chọn: món treo [tầng, góc, độ cao 0-1], hộp quà [x, z]
     function num(v, lo, hi) { return v is number && v >= lo && v <= hi; }
     function validPos(d) {
       return !('p' in d) || (d.p is list && d.p.size() >= 2 && d.p.size() <= 3 && num(d.p[0], -10, 10) && num(d.p[1], -10, 10) && (d.p.size() < 3 || num(d.p[2], 0, 1)));
     }
+    // Món đồ công khai: KHÔNG chứa lời nhắn, chỉ loại món và tên hiển thị (có thể để trống)
     function validDeco(d) {
       return d.keys().hasOnly(['item','from','p','createdAt'])
         && validItem(d.item) && d.from is string && d.from.size() <= 24 && validPos(d) && d.createdAt == request.time;
     }
     match /wishes/{id} {
-      allow create: if validWish(request.resource.data);
-      allow read, update, delete: if isOwner();
+      allow create: if validWish(request.resource.data) && limitOk();
+      allow read, update: if isOwner() && opened();
+      allow delete: if isOwner();
     }
     match /decorations/{id} {
       allow read: if true;
-      allow create: if validDeco(request.resource.data);
+      allow create: if validDeco(request.resource.data) && limitOk();
       allow update, delete: if isOwner();
+    }
+    match /limits/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['t','n'])
+        && request.resource.data.t == request.time
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 30;
     }
     match /{document=**} { allow read, write: if false; }
   }

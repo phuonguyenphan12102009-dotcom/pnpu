@@ -1,17 +1,26 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#6a0f24"><title>Hòm thư Giáng sinh</title><link rel="stylesheet" href="css/style.css?v=11"></head><body>
+<meta name="theme-color" content="#a3141f"><title>Hòm thư Giáng sinh</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=13"></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="g-garland" viewBox="0 0 300 80">
+<path d="M6 10Q75 46 150 16T294 10" fill="none" stroke="#6e1119" stroke-width="1.5"/><path d="M52 29v12M112 24v14M188 26v14M246 28v12" stroke="#6e1119" stroke-width="1.2"/>
+<rect x="46" y="39" width="12" height="6" rx="1.5" fill="#c79a3a"/><ellipse cx="52" cy="58" rx="15" ry="17" fill="#fdf1dc" stroke="#a3141f" stroke-width="2"/><path d="M40 53q12 8 24 0M39 62q13 9 26 0" fill="none" stroke="#a3141f" stroke-width="2.4"/>
+<rect x="106" y="36" width="12" height="6" rx="1.5" fill="#c79a3a"/><ellipse cx="112" cy="55" rx="16" ry="17" fill="#b3141f"/><path d="M101 48q4-7 11-8" fill="none" stroke="#fdf1dc" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="182" y="38" width="12" height="6" rx="1.5" fill="#c79a3a"/><path d="M188 44c-16 10-18 32 0 36 18-4 16-26 0-36z" fill="#a3141f"/><path d="M180 60q8 5 16 0" fill="none" stroke="#fdf1dc" stroke-width="2"/>
+<rect x="240" y="40" width="12" height="6" rx="1.5" fill="#c79a3a"/><ellipse cx="246" cy="60" rx="16" ry="17" fill="#d1a23f" stroke="#8a5f12" stroke-width="1.5"/><path d="M236 55q10 8 20 0" fill="none" stroke="#fdf1dc" stroke-width="2" opacity=".8"/>
+</symbol>
 </svg>
-<div id="loader" class="snow" role="status"><div class="intro"><img src="assets/gift.svg" width="84" alt=""><p class="script">Gửi một lời thật ấm</p><h1>Hòm thư<br>Giáng sinh</h1><p class="st">Đang gói quà…</p><button id="enter" class="btn">Bước vào</button></div></div>
+<div id="loader" class="plaid" role="status"><div class="card intro"><svg class="garland"><use href="#g-garland"/></svg><p class="script">Gửi một lời thật ấm</p><h1>Hòm thư<br>Giáng sinh</h1><p class="st">Đang gói quà…</p><button id="enter" class="btn green">Bước vào</button></div></div>
 <div id="stage"></div><div id="vignette"></div>
 <header class="hud"><h1>Hòm thư<br>Giáng sinh</h1><span id="cd" class="pill"></span></header><small id="mode"></small>
 <p class="hint">Kéo để xoay, cuộn hoặc chụm để phóng to. Chạm vào hộp quà hoặc hòm thư để gửi lời chúc.</p>
 <button id="music" class="chip" aria-pressed="false"><svg class="ic"><use href="#i-music"/></svg><span>Nhạc nền</span></button>
-<div id="placeBar" hidden><span id="placeMsg"></span><button type="button" id="placeOk" class="btn" disabled>Chọn chỗ này</button><button type="button" id="placeCancel" class="btn ghost">Hủy</button></div>
+<div id="placeBar" hidden><span id="placeMsg"></span><button type="button" id="placeOk" class="btn green" disabled>Chọn chỗ này</button><button type="button" id="placeCancel" class="btn ghost">Hủy</button></div>
 <div id="tip" role="tooltip"></div>
 <div id="labels">
 <div class="tag" data-pos="-5,2.3,-2.5"><img src="assets/fire.svg" alt=""><span>Đống lửa ấm</span></div>
@@ -19,43 +28,41 @@
 <button class="tag" data-pos="4,3.3,-1.5" data-card="gold"><img src="assets/mail.svg" alt=""><span>Gửi lời chúc</span></button>
 </div>
 
-<div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="t1"><form class="box" id="wishForm">
-<button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
-<p class="script">Gửi một lời thật ấm</p><h2 id="t1">Lời chúc riêng tư</h2>
-<p class="lead">Lời nhắn được cất vào hòm thư bí mật, chỉ chủ nhân đọc được. Món đồ bạn chọn sẽ xuất hiện cạnh cây thông cho mọi người cùng thấy.</p>
-<fieldset class="panel snow" role="radiogroup"><legend>Chọn món đồ gửi kèm</legend>
-<p class="sub">Treo lên cây thông</p><div class="grid" id="gTree"></div>
-<p class="sub">Đặt dưới gốc cây</p><div class="grid" id="gFloor"></div></fieldset>
-<div class="attach"><button type="button" id="pickSpot" class="btn ghost">Chọn chỗ treo trên cây</button><span id="spotNote" class="note"></span></div>
-<label class="chk"><input type="checkbox" id="anon">Gửi ẩn danh, tôi không để lại tên</label>
-<label id="nameRow">Tên hoặc biệt danh<input id="name" maxlength="40" required autocomplete="off"></label>
-<label class="chk" id="showRow"><input type="checkbox" id="showName">Hiện tên tôi khi ai đó rê chuột vào món đồ</label>
-<label>Lời chúc<textarea id="msg" rows="5" maxlength="600" required placeholder="Điều bạn muốn nói trong mùa Giáng sinh này…"></textarea></label>
-<div id="cnt" class="cnt">0/120 từ · 0/600 ký tự</div><div id="warn" class="warn" role="status"></div>
-<div class="attach"><button type="button" id="pickImg" class="btn ghost">Đính kèm ảnh</button><input type="file" id="file" accept="image/*" multiple hidden><span id="imgNote" class="note">0/3 ảnh · chỉ chủ nhân xem được</span></div><div id="thumbs" class="thumbs"></div>
-<button id="send" class="btn wide-btn" disabled>Bỏ vào hòm thư</button></form></div>
+<div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="t1"><form class="sheet" id="wishForm">
+<header class="card head"><button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
+<svg class="garland"><use href="#g-garland"/></svg><p class="script">Gửi một lời thật ấm</p><h2 id="t1">Lời chúc riêng tư</h2>
+<p class="lead">Lời nhắn được cất vào hòm thư bí mật, chỉ chủ nhân đọc được. Món đồ bạn chọn sẽ xuất hiện cạnh cây thông cho mọi người cùng thấy.</p></header>
+<section class="card green pick"><h3>Chọn món đồ gửi kèm</h3>
+<p class="sub">Treo lên cây thông</p><div class="grid" id="gTree" role="radiogroup" aria-label="Món treo lên cây"></div>
+<p class="sub">Đặt dưới gốc cây</p><div class="grid" id="gFloor" role="radiogroup" aria-label="Hộp quà đặt dưới gốc"></div>
+<div class="spot"><button type="button" id="pickSpot" class="btn red">Chọn chỗ treo trên cây</button><span id="spotNote" class="note"></span></div></section>
+<section class="card who">
+<label class="tick"><input type="checkbox" id="anon"><span>Gửi ẩn danh, tôi không để lại tên</span></label>
+<label id="nameRow" class="field">Tên hoặc biệt danh<input id="name" maxlength="40" required autocomplete="off"></label>
+<label class="tick" id="showRow"><input type="checkbox" id="showName"><span>Hiện tên tôi khi ai đó rê chuột vào món đồ</span></label></section>
+<section class="envelope"><label class="flap" for="msg">Lời chúc</label><div class="paper"><textarea id="msg" rows="5" maxlength="600" required placeholder="Điều bạn muốn nói trong mùa Giáng sinh này…"></textarea></div>
+<div id="cnt" class="cnt">0/120 từ · 0/600 ký tự</div><div id="warn" class="warn" role="status"></div></section>
+<section class="card attach"><div class="row"><button type="button" id="pickImg" class="btn red">Đính kèm ảnh</button><span id="imgNote" class="note">0/3 ảnh · chỉ chủ nhân xem được</span></div><div id="thumbs" class="thumbs"></div></section>
+<input id="hp" class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><input type="file" id="file" accept="image/*" multiple hidden>
+<button id="send" class="btn green wide-btn" disabled>Bỏ vào hòm thư</button></form></div>
 
-<div class="modal" id="doneModal" role="dialog" aria-modal="true" aria-labelledby="t2"><div class="box center"><img src="assets/mail.svg" width="110" alt=""><p class="script">Cảm ơn bạn</p><h2 id="t2">Thư đã nằm trong hòm thư</h2><p id="thanks" class="thanks"></p><p class="lead">Lời chúc được giữ riêng tư. Món đồ của bạn sắp xuất hiện cạnh cây thông.</p><button class="btn ghost" data-close>Đóng</button></div></div>
+<div class="modal" id="doneModal" role="dialog" aria-modal="true" aria-labelledby="t2"><div class="box card center"><img src="assets/mail.svg" width="110" alt=""><p class="script">Cảm ơn bạn</p><h2 id="t2">Thư đã nằm trong hòm thư</h2><p id="thanks" class="thanks"></p><p class="lead">Lời chúc được giữ riêng tư. Món đồ của bạn sắp xuất hiện cạnh cây thông.</p><button class="btn ghost" data-close>Đóng</button></div></div>
 
-<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="t3"><form class="box" id="loginForm"><button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="t3"><form class="box card" id="loginForm"><button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
 <h2 id="t3">Đăng nhập chủ nhân</h2><p class="lead">Chỉ tài khoản chủ nhân mới mở được hòm thư.</p>
-<label>Email<input id="em" type="email" autocomplete="username"></label><label>Mật khẩu<input id="pw" type="password" autocomplete="current-password" required></label>
-<div id="lerr" class="warn" role="status"></div><button class="btn wide-btn"><svg class="ic"><use href="#i-lock"/></svg>Đăng nhập</button></form></div>
+<label class="field">Email<input id="em" type="email" autocomplete="username"></label><label class="field">Mật khẩu<input id="pw" type="password" autocomplete="current-password" required></label>
+<div id="lerr" class="warn" role="status"></div><button class="btn green wide-btn"><svg class="ic"><use href="#i-lock"/></svg>Đăng nhập</button></form></div>
 
-<div class="modal" id="listModal" role="dialog" aria-modal="true" aria-labelledby="t4"><div class="box wide"><button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
+<div class="modal" id="listModal" role="dialog" aria-modal="true" aria-labelledby="t4"><div class="box card wide"><button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
 <h2 id="t4">Hòm thư của bạn</h2><div id="items"></div>
 <div class="row"><button class="btn ghost" id="export"><svg class="ic"><use href="#i-down"/></svg>Tải về (.json)</button><button class="btn ghost" id="logout">Đăng xuất</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/config.js?v=11"></script><script src="js/store.js?v=11"></script><script src="js/scene.js?v=11"></script><script src="js/tree.js?v=11"></script><script src="js/items.js?v=11"></script><script src="js/extras.js?v=11"></script><script src="js/scenery.js?v=11"></script><script src="js/decor.js?v=11"></script><script src="js/place.js?v=11"></script><script src="js/thanks.js?v=11" defer></script><script src="js/app.js?v=11"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="js/config.js?v=13"></script><script src="js/store.js?v=13"></script><script src="js/scene.js?v=13"></script><script src="js/tree.js?v=13"></script><script src="js/items.js?v=13"></script><script src="js/extras.js?v=13"></script><script src="js/scenery.js?v=13"></script><script src="js/eve.js?v=13"></script><script src="js/decor.js?v=13"></script><script src="js/place.js?v=13"></script>
+<script src="js/thanks.js?v=13" defer></script><script src="js/app.js?v=13"></script>
 </body></html>

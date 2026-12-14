@@ -25,6 +25,14 @@
     }));
     Items.thumbDone();
   }
+  // Chống gửi rác phía trình duyệt: ô bẫy ẩn (bot hay điền), điền quá nhanh, tối đa 1 lần/45 giây và 10 lần/ngày trên mỗi thiết bị
+  let openedAt = 0; const SENT = 'xmas_sent', recent = () => JSON.parse(localStorage.getItem(SENT) || '[]').filter(t => Date.now() - t < 864e5);
+  function spamGuard() {
+    if ($('#hp').value || Date.now() - openedAt < 4000) return 'bot';
+    const L = recent(); if (L.length >= 10) return 'Hôm nay bạn đã gửi khá nhiều rồi, mai bạn quay lại gửi tiếp nhé.';
+    const w = 45000 - (Date.now() - (L[L.length - 1] || 0)); return L.length && w > 0 ? 'Bạn vừa gửi xong, đợi khoảng ' + Math.ceil(w / 1000) + ' giây rồi gửi tiếp nhé.' : '';
+  }
+  function markSent() { localStorage.setItem(SENT, JSON.stringify(recent().concat(Date.now()))); }
   // Chọn chỗ đặt món đồ: ẩn form, vào chế độ chạm vào cây rồi quay lại form
   function refreshSpot() { $('#pickSpot').textContent = Items.D[item].g === 'tree' ? 'Chọn chỗ treo trên cây' : 'Chọn chỗ đặt dưới đất'; $('#spotNote').textContent = spot ? 'Đã chọn chỗ. Bạn có thể chọn lại.' : 'Không chọn thì mình tự tìm chỗ giúp bạn.'; }
   $('#pickSpot').onclick = () => { $('#wishModal').classList.remove('on'); Place.start(item, p => { if (p) spot = p; refreshSpot(); open('wishModal'); Scene3D.focus(true); }, spot); };
@@ -54,18 +62,25 @@
     for (const f of fs) { try { imgs.push(await shrink(f)); } catch (err) { warn.textContent = 'Không đọc được ảnh "' + f.name + '". Bạn thử ảnh JPG hoặc PNG nhé.'; } }
     renderThumbs();
   };
-  Scene3D.onGift = c => { build(); pick({ red: 'gift_red', gold: 'gift_gold', pine: 'gift_pine' }[c] || item); open('wishModal'); Scene3D.focus(true); $('#name').focus({ preventScroll: true }); };
+  Scene3D.onGift = c => { openedAt = Date.now(); build(); pick({ red: 'gift_red', gold: 'gift_gold', pine: 'gift_pine' }[c] || item); open('wishModal'); Scene3D.focus(true); $('#name').focus({ preventScroll: true }); };
   $('#wishForm').onsubmit = async e => {
     e.preventDefault(); send.disabled = true;
     try {
       const who = anon.checked ? '' : $('#name').value.trim().normalize('NFC').slice(0, 40);
-      Decor.delay = 3.4; setTimeout(() => Decor.delay = 0, 6000);
-      await Store.send({ name: who || 'Ẩn danh', message: msg.value.trim().normalize('NFC').slice(0, C.maxChars), item, showName: !anon.checked && $('#showName').checked, images: imgs.slice(), pos: spot });
+      const g = spamGuard(); if (g && g !== 'bot') { warn.textContent = g; send.disabled = false; return; }
+      if (g !== 'bot') { Decor.delay = 3.4; setTimeout(() => Decor.delay = 0, 6000);
+      await Store.send({ name: who || 'Ẩn danh', message: msg.value.trim().normalize('NFC').slice(0, C.maxChars), item, showName: !anon.checked && $('#showName').checked, images: imgs.slice(), pos: spot }); markSent(); } // 'bot': giả vờ thành công, không lưu gì
+
       $('#thanks').textContent = Thanks.pick(who); e.target.reset(); imgs.length = 0; renderThumbs(); syncAnon(); spot = null; refreshSpot(); close('wishModal'); open('doneModal'); Scene3D.pulse(); setTimeout(() => close('doneModal'), 3200);
     } catch (err) { warn.textContent = 'Chưa gửi được: ' + err.message + '. Bạn thử lại nhé.'; send.disabled = false; }
   };
 
   // Luồng chủ nhân: bấm 5 lần vào ngôi sao (hoặc thêm #owner vào URL)
+  function showSealed() {
+    const d = Season.openAt - Date.now(), box = $('#items'), a = document.createElement('article'), h = document.createElement('h3'), p = document.createElement('p'); box.innerHTML = '';
+    h.textContent = 'Hòm thư đang được niêm phong'; p.textContent = `Hòm thư sẽ mở vào ${Season.openAt.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} (còn ${Math.floor(d / 864e5)} ngày ${Math.floor(d % 864e5 / 36e5)} giờ). Hiện có ${Decor.count()} lời chúc đang chờ bạn.`;
+    a.append(h, p); box.append(a); $('#export').hidden = true; close('loginModal'); open('listModal');
+  }
   async function showList() {
     try {
       const items = await Store.list(), box = $('#items'); last = items; box.innerHTML = '';
@@ -79,8 +94,8 @@
         (i.images || []).forEach(u => { const im = new Image(); im.src = u; im.alt = 'Ảnh đính kèm'; im.onclick = () => im.classList.toggle('big'); pics.append(im); });
         d.append(h, t, p, pics, x); box.append(d);
       });
-      close('loginModal'); open('listModal');
-    } catch (err) { $('#lerr').textContent = err.message; open('loginModal'); }
+      $('#export').hidden = false; close('loginModal'); open('listModal');
+    } catch (err) { if (err.sealed) return showSealed(); $('#lerr').textContent = err.message; open('loginModal'); }
   }
   Scene3D.onStar = async () => (await Store.isOwner()) ? showList() : open('loginModal');
   if (location.hash === '#owner') open('loginModal');
@@ -139,7 +154,7 @@
   $('#enter').onclick = () => { document.body.classList.add('ready'); Scene3D.intro && Scene3D.intro(); Decor.go(); if (!on) setMusic(true); };
   document.querySelectorAll('button.tag').forEach(b => b.onclick = () => Scene3D.onGift(b.dataset.card || 'red'));
   { const n = new Date(), x = new Date(n.getFullYear(), 11, 25); if (n > new Date(n.getFullYear(), 11, 26)) x.setFullYear(x.getFullYear() + 1);
-    const dd = Math.ceil((x - n) / 864e5); $('#cd').textContent = dd > 0 ? `còn ${dd} ngày` : 'Giáng sinh an lành'; }
+    const dd = Math.ceil((x - n) / 864e5); $('#cd').textContent = (n.getMonth() === 11 && n.getDate() === 24) ? 'đêm Giáng sinh' : dd > 0 ? `còn ${dd} ngày` : 'Giáng sinh an lành'; }
   $('#export').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(last, null, 2)], { type: 'application/json' })); a.download = 'loi-chuc.json'; a.click(); };
   // Món đồ của bạn bè: tải, hiển thị và chú thích khi rê chuột / chạm
   const tip = $('#tip'); let tipT;
@@ -147,4 +162,6 @@
   Scene3D.onHover = (o, e) => (o && o.userData.type === 'deco') ? showTip(o, e) : tip.classList.remove('on');
   Scene3D.onDeco = (o, e) => { showTip(o, e); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), 2200); };
   Store.decos(Decor.sync);
+  // Cài như ứng dụng (PWA) và chạy offline khi mở qua http(s)
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 })();

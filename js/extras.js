@@ -36,9 +36,9 @@
   const moon = new T.Mesh(new T.SphereGeometry(2.4, 24, 16), new T.MeshBasicMaterial({ color: 0xf0e4c6, fog: false })); moon.position.set(-26, 21, -34); scene.add(moon);
 
   // Rừng thông nền: cùng kiểu cành kim thông với cây chính
-  const n = coarse ? 18 : 30, list = [];
+  const n = coarse ? 22 : 34, list = [], gy = (x, z) => Math.sin(x * .35) * Math.cos(z * .3) * .35 + Math.sin(x * .9 + z * .7) * .12;
   for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(-.1, .1), r = rnd(17, 26); list.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, s: rnd(1.4, 2.5) }); }
-  const FT = [[.2, 1.2, 1.9], [1.1, .95, 1.7], [2, .7, 1.5]]; scene.add(Fir.make(list, FT, 4, 5, .65), Fir.core(list, FT));
+  scene.add(...Fir.impostors(list.filter(t => Math.hypot(t.x + 14, t.z + 12) > 5), gy)); // bỏ cây trùng chỗ nhà gỗ
 
   // Người tuyết
   const sn = new T.Group(), ball = (r, y) => { const m = new T.Mesh(new T.SphereGeometry(r, 24, 16), M(0xf2f6f8)); m.position.y = y; sn.add(m); };
