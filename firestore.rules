@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
       return request.auth != null
-        && request.auth.token.email == "owner@example.com"   // ĐỔI thành email của bạn
+        && request.auth.token.email == "puyen8698@gmail.com"   // ĐỔI thành email của bạn
     }
     // Hẹn ngày mở hòm thư: 00:00 ngày 24/12 giờ Việt Nam (UTC+7) = 17:00 ngày 23/12 UTC. Sửa năm/ngày cho khớp openDate trong js/config.js.
     function opened() {

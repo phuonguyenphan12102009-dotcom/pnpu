@@ -1,8 +1,11 @@
 // Cấu hình. Để apiKey rỗng => chạy chế độ thử (localStorage), không cần Firebase.
 window.CONFIG = {
-  firebase: { apiKey: "", authDomain: "", projectId: "", appId: "" },
-  ownerEmail: "owner@example.com",   // phải trùng email trong firestore.rules
-  demoPasscode: "noel2026",          // CHỈ dùng ở chế độ thử, hãy đổi
+  firebase: { apiKey: "AIzaSyAH-iD5iCAyg4KHX65vWZ2yORqai8XguuM", 
+    authDomain: "xmas-1210.firebaseapp.com", 
+    projectId: "xmas-1210", 
+    appId: "xmas-1210.firebasestorage.app" },
+  ownerEmail: "puyen8698@gmail.com",   // phải trùng email trong firestore.rules
+  demoPasscode: "Uyen1210",          // CHỈ dùng ở chế độ thử, hãy đổi
   maxWords: 120, maxChars: 600,
   // Hẹn ngày mở hòm thư: trước thời điểm này chủ nhân chỉ thấy hòm thư bị niêm phong. Để "" để mở luôn (dùng khi thử).
   // Khi dùng Firebase thật, firestore.rules cũng chặn đọc tới đúng giờ này (hàm opened()), hãy sửa cả hai nơi cho khớp.
