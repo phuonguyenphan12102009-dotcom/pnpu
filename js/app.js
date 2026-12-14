@@ -76,26 +76,81 @@
   };
 
   // Luồng chủ nhân: bấm 5 lần vào ngôi sao (hoặc thêm #owner vào URL)
+  // ===== Bàn thư: mỗi lời chúc là một phong bì, bóc dấu sáp và đọc từng bức một =====
+  const READ_KEY = 'xmas_read', REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const readIds = () => { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]')); } catch (e) { return new Set(); } };
+  const markRead = id => { const s = readIds(); if (s.has(id)) return; s.add(id); try { localStorage.setItem(READ_KEY, JSON.stringify([...s])); } catch (e) { } };
+  const fmtDay = t => t ? new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const fmtShort = t => t ? new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }) : '';
+  const envHTML = '<div class="envl"><div class="e-back"></div><div class="e-paper"></div><div class="e-front"><i></i></div><div class="e-flap"></div><span class="e-seal"></span></div>';
+  const rd = $('#reader'), stage = $('#rdStage'), letter = $('#rdLetter'), mailBox = $('#mailBox');
+  let mail = [], cur = -1, timers = [];
+  const later = (f, ms) => timers.push(setTimeout(f, ms)), stopTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const deskShell = () => { stopTimers(); mailBox.classList.remove('reading'); rd.hidden = true; $('#desk').hidden = false; };
+
+  function renderDesk() {
+    const box = $('#items'), seen = readIds(), fresh = mail.filter(i => !seen.has(i.id)).length; box.className = 'desk'; box.innerHTML = '';
+    $('#deskInfo').textContent = !mail.length ? 'Chưa có lời chúc nào. Khi có người gửi, lời chúc sẽ hiện ở đây.' : fresh ? `${mail.length} lá thư, còn ${fresh} lá chưa mở. Chạm vào một phong bì để bóc dấu sáp.` : `${mail.length} lá thư, bạn đã mở hết rồi. Chạm vào phong bì để đọc lại.`;
+    mail.forEach((i, n) => {
+      const b = document.createElement('button'), w = document.createElement('div'), nm = document.createElement('span'), dt = document.createElement('span'), isNew = !seen.has(i.id);
+      b.type = 'button'; b.className = 'mailbtn' + (isNew ? '' : ' opened'); b.setAttribute('aria-label', (isNew ? 'Mở thư của ' : 'Đọc lại thư của ') + i.name);
+      w.className = 'envw'; w.innerHTML = envHTML; nm.className = 'mn'; nm.textContent = i.name; dt.className = 'md'; dt.textContent = [fmtShort(i.createdAt), isNew ? 'chưa mở' : ''].filter(Boolean).join(' · ');
+      b.append(w, nm, dt); b.onclick = () => { mailBox.classList.add('reading'); $('#desk').hidden = true; rd.hidden = false; show(n); }; box.append(b);
+    });
+    $('#export').hidden = !mail.length;
+  }
+  function toDesk() { deskShell(); renderDesk(); }
+
+  // Dựng trang thư: giấy kẻ dòng, chữ ký, tem ghi món đồ kèm, ảnh như ảnh lấy liền
+  function fill(i) {
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const anon = i.name === 'Ẩn danh', it = itemLabel(i); letter.innerHTML = '';
+    if (it) letter.append(mk('span', 'stamp', 'Kèm: ' + it));
+    letter.append(mk('p', 'from', anon ? 'Một người bạn ẩn danh' : 'Từ ' + i.name), mk('time', '', fmtDay(i.createdAt) || '\u00a0'), mk('p', 'body', i.message), mk('p', 'sign', anon ? '— ẩn danh' : '— ' + i.name));
+    if ((i.images || []).length) {
+      const pics = mk('div', 'rd-pics');
+      i.images.forEach(u => { const im = new Image(); im.src = u; im.alt = 'Ảnh đính kèm'; im.onclick = () => im.classList.toggle('big'); pics.append(im); }); letter.append(pics);
+    }
+  }
+  function read() { stopTimers(); rd.className = ''; void rd.offsetWidth; rd.className = 'st-read'; stage.scrollTop = 0; letter.focus({ preventScroll: true }); }
+  function show(idx) {
+    stopTimers(); cur = idx; const i = mail[idx], isNew = !readIds().has(i.id);
+    fill(i); markRead(i.id);
+    $('#rdPos').textContent = `${idx + 1} / ${mail.length}`; $('#rdPrev').disabled = idx <= 0; $('#rdNext').disabled = idx >= mail.length - 1;
+    const env = $('#rdEnv'); env.innerHTML = envHTML; stage.scrollTop = 0; rd.className = ''; void rd.offsetWidth;
+    if (!isNew || REDUCE) return read();   // thư đã đọc: mở thẳng. Thư mới: có đủ nghi lễ bóc dấu, mở nắp, rút thư
+    rd.className = 'st-env';
+    later(() => rd.classList.add('st-seal'), 650); later(() => rd.classList.add('st-flap'), 1100);
+    later(() => rd.classList.add('st-paper'), 1800); later(() => rd.classList.add('st-out'), 2800); later(read, 3150);
+  }
+  stage.onclick = () => { if (rd.classList.contains('st-env')) read(); };   // chạm để bỏ qua hiệu ứng
+  $('#rdPrev').onclick = () => cur > 0 && show(cur - 1);
+  $('#rdNext').onclick = () => cur < mail.length - 1 && show(cur + 1);
+  $('#rdBack').onclick = toDesk;
+  $('#rdDel').onclick = async () => {
+    const i = mail[cur]; if (!i || !confirm('Xóa lá thư này?')) return;
+    try { await Store.remove(i.id); } catch (e) { alert('Chưa xóa được: ' + e.message); return; }
+    mail.splice(cur, 1); mail.length ? show(Math.min(cur, mail.length - 1)) : toDesk();
+  };
+  addEventListener('keydown', e => {
+    if (!$('#listModal').classList.contains('on')) return;
+    if (rd.hidden) { if (e.key === 'Escape') close('listModal'); return; }
+    if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1); else if (e.key === 'ArrowRight' && cur < mail.length - 1) show(cur + 1); else if (e.key === 'Escape') toDesk();
+  });
+  { let tx = 0, ty = 0;   // vuốt ngang trên điện thoại để sang thư khác
+    stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (rd.classList.contains('st-read') && Math.abs(dx) > 70 && Math.abs(dy) < 50) { if (dx < 0 && cur < mail.length - 1) show(cur + 1); else if (dx > 0 && cur > 0) show(cur - 1); } }, { passive: true });
+  }
+
   function showSealed() {
-    const d = Season.openAt - Date.now(), box = $('#items'), a = document.createElement('article'), h = document.createElement('h3'), p = document.createElement('p'); box.innerHTML = '';
-    h.textContent = 'Hòm thư đang được niêm phong'; p.textContent = `Hòm thư sẽ mở vào ${Season.openAt.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} (còn ${Math.floor(d / 864e5)} ngày ${Math.floor(d % 864e5 / 36e5)} giờ). Hiện có ${Decor.count()} lời chúc đang chờ bạn.`;
-    a.append(h, p); box.append(a); $('#export').hidden = true; close('loginModal'); open('listModal');
+    const d = Season.openAt - Date.now(), box = $('#items'), w = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p'); deskShell(); mail = [];
+    box.className = 'sealed'; box.innerHTML = ''; w.className = 'envw'; w.innerHTML = envHTML; h.textContent = 'Hòm thư đang được niêm phong';
+    p.textContent = `Hòm thư sẽ mở vào ${Season.openAt.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} (còn ${Math.floor(d / 864e5)} ngày ${Math.floor(d % 864e5 / 36e5)} giờ). Hiện có ${Decor.count()} lời chúc đang chờ bạn.`;
+    box.append(w, h, p); $('#deskInfo').textContent = ''; $('#export').hidden = true; close('loginModal'); open('listModal');
   }
   async function showList() {
-    try {
-      const items = await Store.list(), box = $('#items'); last = items; box.innerHTML = '';
-      if (!items.length) box.textContent = 'Chưa có lời chúc nào. Khi có người gửi, lời chúc sẽ hiện ở đây.';
-      items.forEach(i => {
-        const d = document.createElement('article'), h = document.createElement('h3'), t = document.createElement('time'), p = document.createElement('p'), x = document.createElement('button');
-        h.textContent = i.name; t.textContent = [itemLabel(i), i.createdAt ? new Date(i.createdAt).toLocaleString('vi-VN') : ''].filter(Boolean).join(', ');
-        p.textContent = i.message; x.textContent = 'Xóa';
-        x.onclick = async () => { if (confirm('Xóa lời chúc này?')) { await Store.remove(i.id); showList(); } };
-        const pics = document.createElement('div'); pics.className = 'pics';
-        (i.images || []).forEach(u => { const im = new Image(); im.src = u; im.alt = 'Ảnh đính kèm'; im.onclick = () => im.classList.toggle('big'); pics.append(im); });
-        d.append(h, t, p, pics, x); box.append(d);
-      });
-      $('#export').hidden = false; close('loginModal'); open('listModal');
-    } catch (err) { if (err.sealed) return showSealed(); $('#lerr').textContent = err.message; open('loginModal'); }
+    try { const items = await Store.list(); last = items; mail = items; toDesk(); close('loginModal'); open('listModal'); }
+    catch (err) { if (err.sealed) return showSealed(); $('#lerr').textContent = err.message; open('loginModal'); }
   }
   Scene3D.onStar = async () => (await Store.isOwner()) ? showList() : open('loginModal');
   if (location.hash === '#owner') open('loginModal');
@@ -104,7 +159,7 @@
     try { await Store.login($('#em').value.trim(), $('#pw').value); $('#pw').value = ''; showList(); }
     catch (err) { $('#lerr').textContent = err.message; }
   };
-  $('#logout').onclick = async () => { await Store.logout(); close('listModal'); $('#items').innerHTML = ''; };
+  $('#logout').onclick = async () => { await Store.logout(); close('listModal'); mail = []; deskShell(); $('#items').innerHTML = ''; };
 
   // Nhạc không lời: "Đêm Thánh Vô Cùng" (Stille Nacht, F. X. Gruber, 1818, thuộc phạm vi công cộng), tự tổng hợp bằng Web Audio
   const btn = $('#music'), lab = btn.querySelector('span');

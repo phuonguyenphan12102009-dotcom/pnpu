@@ -94,5 +94,11 @@ Nên bật **App Check** để hạn chế spam tạo lời chúc.
 - Cây thông chính dày hơn nhiều: 15 vòng cành mỗi tầng, kim thông dày, gốc cành tối đầu cành sáng. Muốn dày hơn nữa, tăng số `15` và `1.5` ở cuối dòng `Fir.make` trong `js/tree.js` (tốn GPU hơn).
 
 ## Rừng thông nền
-- Cây ở xa là cây thông vẽ tay (từng tầng cành rủ xuống, tuyết đọng trên sườn, gốc cây tối) dựng bằng 3 mặt phẳng cắt nhau, có bóng mờ dưới gốc. Hàm vẽ nằm trong `js/tree.js` (`paint`); số lượng và vị trí ở `js/extras.js`.
+- Cây ở xa là cây thông vẽ tay từng cành (cành cong rủ xuống phủ kim thông, tuyết đọng thành cục trên lưng cành có bóng xanh bên dưới; điện thoại tự vẽ ít cành hơn cho nhẹ) dựng bằng 3 mặt phẳng cắt nhau, có bóng mờ dưới gốc. Hàm vẽ nằm trong `js/tree.js` (`paint`); số lượng và vị trí ở `js/extras.js`.
 - Vì cây phẳng nên rừng nằm ngoài quỹ đạo máy quay (zoom tối đa 15.5), đừng kéo cây vào gần hơn bán kính 17.
+
+## Đọc thư từng bức (bàn thư)
+- Khi chủ nhân mở hòm thư (bấm 5 lần vào ngôi sao), mỗi lời chúc là một phong bì có dấu sáp đỏ trên "bàn thư". Chạm vào phong bì: dấu sáp vỡ, nắp mở, thư được rút ra rồi trải ra trên giấy kẻ dòng, có chữ ký, tem ghi món đồ kèm và ảnh như ảnh lấy liền.
+- Dưới thư có nút sang thư trước / thư sau (phím mũi tên, hoặc vuốt ngang trên điện thoại), "Về bàn thư" (hoặc Esc) và "Xóa thư". Chạm vào phong bì khi đang chạy hiệu ứng để bỏ qua.
+- Thư đã mở được nhớ trong trình duyệt (khóa `xmas_read` trong localStorage): phong bì chuyển sang nắp mở, hết dấu sáp, và lần sau đọc lại sẽ không chạy lại hiệu ứng. Muốn bóc lại từ đầu: xóa khóa này trong DevTools.
+- Máy bật chế độ giảm chuyển động sẽ bỏ qua hiệu ứng và mở thẳng thư. Chỉnh thời gian từng bước ở hàm `show()` trong `js/app.js` (các số 650, 1100, 1800, 2800, 3150 mili giây), màu phong bì ở các biến `--bk --sd --bt --fl --fi` trong `.envl` (`css/style.css`).

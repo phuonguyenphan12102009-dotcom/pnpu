@@ -1,11 +1,13 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#a3141f"><title>Hòm thư Giáng sinh</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=13"></head><body>
+<link rel="stylesheet" href="css/style.css?v=16"></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
 <symbol id="g-garland" viewBox="0 0 300 80">
 <path d="M6 10Q75 46 150 16T294 10" fill="none" stroke="#6e1119" stroke-width="1.5"/><path d="M52 29v12M112 24v14M188 26v14M246 28v12" stroke="#6e1119" stroke-width="1.2"/>
@@ -39,7 +41,7 @@
 <section class="card who">
 <label class="tick"><input type="checkbox" id="anon"><span>Gửi ẩn danh, tôi không để lại tên</span></label>
 <label id="nameRow" class="field">Tên hoặc biệt danh<input id="name" maxlength="40" required autocomplete="off"></label>
-<label class="tick" id="showRow"><input type="checkbox" id="showName"><span>Hiện tên tôi khi ai đó rê chuột vào món đồ</span></label></section>
+<label class="tick" id="showRow"><input type="checkbox" id="showName"><span>Hiện tên với mọi người</span></label></section>
 <section class="envelope"><label class="flap" for="msg">Lời chúc</label><div class="paper"><textarea id="msg" rows="5" maxlength="600" required placeholder="Điều bạn muốn nói trong mùa Giáng sinh này…"></textarea></div>
 <div id="cnt" class="cnt">0/120 từ · 0/600 ký tự</div><div id="warn" class="warn" role="status"></div></section>
 <section class="card attach"><div class="row"><button type="button" id="pickImg" class="btn red">Đính kèm ảnh</button><span id="imgNote" class="note">0/3 ảnh · chỉ chủ nhân xem được</span></div><div id="thumbs" class="thumbs"></div></section>
@@ -53,9 +55,13 @@
 <label class="field">Email<input id="em" type="email" autocomplete="username"></label><label class="field">Mật khẩu<input id="pw" type="password" autocomplete="current-password" required></label>
 <div id="lerr" class="warn" role="status"></div><button class="btn green wide-btn"><svg class="ic"><use href="#i-lock"/></svg>Đăng nhập</button></form></div>
 
-<div class="modal" id="listModal" role="dialog" aria-modal="true" aria-labelledby="t4"><div class="box card wide"><button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
-<h2 id="t4">Hòm thư của bạn</h2><div id="items"></div>
-<div class="row"><button class="btn ghost" id="export"><svg class="ic"><use href="#i-down"/></svg>Tải về (.json)</button><button class="btn ghost" id="logout">Đăng xuất</button></div></div></div>
+<div class="modal" id="listModal" role="dialog" aria-modal="true" aria-labelledby="t4"><div class="box card wide" id="mailBox"><button type="button" class="x" data-close aria-label="Đóng"><svg class="ic"><use href="#i-x"/></svg></button>
+<div id="desk"><h2 id="t4">Hòm thư của bạn</h2><p id="deskInfo" class="lead"></p><div id="items"></div>
+<div class="row"><button class="btn ghost" id="export"><svg class="ic"><use href="#i-down"/></svg>Tải về (.json)</button><button class="btn ghost" id="logout">Đăng xuất</button></div></div>
+<section id="reader" hidden aria-label="Đọc thư"><div class="rd-stage" id="rdStage"><div class="rd-envwrap envw" id="rdEnv"></div><article class="rd-letter" id="rdLetter" tabindex="-1"></article></div>
+<div class="rd-bar card"><div class="nav"><button type="button" id="rdPrev" class="btn ghost" aria-label="Thư trước"><svg class="ic"><use href="#i-left"/></svg></button><span id="rdPos" class="rd-pos" aria-live="polite"></span><button type="button" id="rdNext" class="btn green" aria-label="Thư sau"><svg class="ic"><use href="#i-right"/></svg></button></div>
+<div class="act"><button type="button" id="rdBack" class="btn ghost">Về bàn thư</button><button type="button" id="rdDel" class="btn ghost">Xóa thư</button></div></div></section>
+</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -63,6 +69,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
-<script src="js/config.js?v=13"></script><script src="js/store.js?v=13"></script><script src="js/scene.js?v=13"></script><script src="js/tree.js?v=13"></script><script src="js/items.js?v=13"></script><script src="js/extras.js?v=13"></script><script src="js/scenery.js?v=13"></script><script src="js/eve.js?v=13"></script><script src="js/decor.js?v=13"></script><script src="js/place.js?v=13"></script>
-<script src="js/thanks.js?v=13" defer></script><script src="js/app.js?v=13"></script>
+<script src="js/config.js?v=16"></script><script src="js/store.js?v=16"></script><script src="js/scene.js?v=16"></script><script src="js/tree.js?v=16"></script><script src="js/items.js?v=16"></script><script src="js/extras.js?v=16"></script><script src="js/scenery.js?v=16"></script><script src="js/eve.js?v=16"></script><script src="js/decor.js?v=16"></script><script src="js/place.js?v=16"></script>
+<script src="js/thanks.js?v=16" defer></script><script src="js/app.js?v=16"></script>
 </body></html>

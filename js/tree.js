@@ -41,26 +41,38 @@ window.Fir = (function () {
   }
   // ===== Rừng nền: cây thông vẽ tay dựng đứng (3 mặt phẳng cắt nhau), vừa đẹp vừa nhẹ hơn hàng nghìn cành 3D =====
   function paint(seed) {
-    const W = 256, H = 400, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); let sd = seed; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const cx = W / 2, top = 8, base = H - 34, n = 6 + seed % 2, step = (base - top) / (n + .5), G = l => `rgb(${12 + l * 36 | 0},${42 + l * 80 | 0},${26 + l * 40 | 0})`;
-    x.fillStyle = '#34261a'; x.fillRect(cx - 9, base - 18, 18, 52); x.lineCap = 'round';
-    for (let i = 0; i < n; i++) {   // vẽ từ tầng trên xuống, tầng dưới đè lên mép tầng trên
-      const y0 = top + i * step, th = step * 1.8, yb = y0 + th, w = 24 + (i + 1) * (96 / n) + r() * 6, pts = [[cx, y0]];
-      for (let k = 0; k <= 10; k++) pts.push([cx - w + k / 10 * 2 * w, yb + (k % 2 ? -6 : 8) + (r() - .5) * 5]);
-      const g = x.createLinearGradient(0, y0, 0, yb); g.addColorStop(0, G(.3)); g.addColorStop(1, G(.05)); x.fillStyle = g; x.beginPath(); pts.forEach((p, j) => j ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill();
-      for (let j = 0; j < 280; j++) {  // kim thông tỏa xuống và ra ngoài
-        const t = r(), py = y0 + t * th * .96, px = cx + (r() * 2 - 1) * w * t * .98, side = px < cx ? -1 : 1, len = 9 + r() * 15, a = Math.PI / 2 - side * (.25 + r() * .55);
-        x.strokeStyle = G(.15 + r() * .8); x.globalAlpha = .7 + r() * .3; x.lineWidth = 1.4 + r() * 1.3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); x.stroke();
+    // Cây vẽ từng cành: cành cong rủ xuống phủ kim thông, tuyết đọng thành cục nối nhau trên lưng cành, có bóng xanh bên dưới (không còn tầng tam giác)
+    const lite = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), W = 320, H = 500, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); let sd = seed * 7919 + 13; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const cx = W / 2, top = 6, base = H - 44, maxW = 138, rows = lite ? 20 : 30, G = (l, k) => `rgb(${(10 + l * 34) * k | 0},${(38 + l * 78) * k | 0},${(24 + l * 40) * k | 0})`;
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#2a1f16'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx, base + 34); x.lineTo(cx, top + 30); x.stroke();
+    { const cg = x.createLinearGradient(0, top, 0, base); cg.addColorStop(0, G(.2, .8)); cg.addColorStop(1, G(.04, .8)); x.fillStyle = cg; x.beginPath(); x.moveTo(cx, top + 6); x.quadraticCurveTo(cx + maxW * .12, base * .55, cx + maxW * .5, base + 6); x.lineTo(cx - maxW * .5, base + 6); x.quadraticCurveTo(cx - maxW * .12, base * .55, cx, top + 6); x.fill(); }   // lõi tán cây, che thân
+    function bough(y, side, reach, droop, t, k, snow) {
+      const sx = cx + side * 2, ex = cx + side * reach, ey = y + droop, qx = sx + (ex - sx) * .5, qy = y - reach * .1;
+      const pt = u => [(1 - u) * (1 - u) * sx + 2 * (1 - u) * u * qx + u * u * ex, (1 - u) * (1 - u) * y + 2 * (1 - u) * u * qy + u * u * ey];
+      x.strokeStyle = '#2d2318'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(sx, y); x.quadraticCurveTo(qx, qy, ex, ey); x.stroke();
+      const N = Math.round(reach * (lite ? 1.5 : 2.4));
+      for (let i = 0; i < N; i++) {   // kim thông rủ xuống hai bên cành, đầu cành sáng hơn
+        const u = .06 + r() * .94, [px, py] = pt(u), len = (9 + r() * 15) * (1 - u * .4), a = Math.PI / 2 - side * (.15 + r() * .85), e = Math.min(1, .15 + r() * .75 + u * .1);
+        x.strokeStyle = G(e, k); x.lineWidth = 1.3 + r() * 1.2; x.beginPath(); x.moveTo(px, py + (r() - .5) * 3); x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); x.stroke();
       }
-      for (let j = 0; j < 80; j++) {  // đầu cành sáng ở mép dưới
-        const t = r(), px = cx + (t * 2 - 1) * w, py = yb + (r() - .5) * 8, side = px < cx ? -1 : 1; x.strokeStyle = G(.55 + r() * .45); x.globalAlpha = .9; x.lineWidth = 1.5 + r(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + side * 3, py + 9 + r() * 8); x.stroke();
-      }
-      x.globalAlpha = 1;
-      for (let j = 0; j < 14; j++) {  // tuyết đọng dọc hai sườn và trên cành
-        const t = r() * .95, side = r() < .5 ? -1 : 1, px = cx + side * (w * t * .9 - r() * 8), py = y0 + t * th * .93 - 2 - r() * 5;
-        x.fillStyle = `rgba(${232 + r() * 23 | 0},${242 + r() * 13 | 0},255,${.82 + r() * .18})`; x.beginPath(); x.ellipse(px, py, 7 + r() * 14, 3 + r() * 5, side * -.28, 0, 6.3); x.fill();
-      }
+      if (!snow) return;
+      const cover = .3 + r() * .6, u0 = .1 + r() * .12, u1 = Math.min(.97, u0 + (.9 - u0) * cover + .06), S = Math.round(8 + reach / 9), sc = .7 + t * .7, blobs = [];
+      for (let q = 0; q <= S; q++) { const f = q / S, [px, py] = pt(u0 + (u1 - u0) * f); if (q === 0 || q === S || r() > .2) blobs.push([px, py, (1.6 + 4.4 * Math.sin(Math.PI * Math.min(1, f * 1.1)) * (.5 + r() * .8)) * sc]); }
+      if (r() < .5) { const [px, py] = pt(u1); blobs.push([px, py + 2, (3 + r() * 3) * sc]); }   // cục tuyết nặng ở đầu cành
+      x.fillStyle = 'rgba(96,124,160,.6)'; blobs.forEach(([px, py, w]) => { x.beginPath(); x.ellipse(px, py + w * .35, w * 1.25, w * .7, side * .25, 0, 6.3); x.fill(); });
+      blobs.forEach(([px, py, w]) => { x.fillStyle = `rgba(${224 + r() * 14 | 0},${236 + r() * 10 | 0},255,${.9 + r() * .1})`; x.beginPath(); x.ellipse(px, py - w * .15, w * 1.2, w * .66, side * .2, 0, 6.3); x.fill(); });
+      blobs.forEach(([px, py, w]) => { if (r() < .6) { x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.ellipse(px - w * .15, py - w * .45, w * .6, w * .22, 0, 0, 6.3); x.fill(); } });
     }
+    const list = [];
+    for (let i = 0; i < rows; i++) { const t = (i + .3 + r() * .5) / rows; for (const side of [-1, 1]) for (let q = 0; q < 3; q++) list.push({ y: top + 16 + t * (base - top - 16) + r() * 8, side, reach: (maxW * Math.pow(t, .9) + 5) * (.72 + r() * .45) * (q ? 1 : .78), t, back: !q }); }
+    list.forEach(b => b.droop = b.reach * (.16 + .3 * b.t + r() * .18));
+    [true, false].forEach(back => list.filter(b => b.back === back).sort((a, b) => a.y - b.y).forEach(b => bough(b.y, b.side, b.reach, b.droop, b.t, back ? .55 : 1, r() < (back ? .2 : .6))));
+    for (let i = 0; i < 70; i++) { const yy = top + 3 + r() * 40, a = -Math.PI / 2 + (r() - .5) * 1.2, len = 6 + r() * 12; x.strokeStyle = G(.2 + r() * .7, 1); x.lineWidth = 1.3 + r(); x.beginPath(); x.moveTo(cx, yy); x.lineTo(cx + Math.cos(a) * len, yy + Math.sin(a) * len); x.stroke(); }   // ngọn cây
+    for (let i = 0, n = lite ? 380 : 700; i < n; i++) {   // kim thông phủ kín dọc thân, che vệt tối ở giữa
+      const yy = top + 20 + r() * (base - top - 20), sp = (maxW * Math.pow((yy - top) / (base - top), .9) + 8) * .16, px = cx + (r() - .5) * 2 * sp, a = Math.PI / 2 + (px < cx ? -1 : 1) * r() * .9 + (r() - .5) * .5, len = 11 + r() * 14;
+      x.strokeStyle = G(.2 + r() * .65, 1); x.lineWidth = 1.4 + r() * 1.2; x.beginPath(); x.moveTo(px, yy); x.lineTo(px + Math.cos(a) * len, yy + Math.sin(a) * len); x.stroke();
+    }
+    x.fillStyle = 'rgba(232,242,255,.9)'; x.beginPath(); x.ellipse(cx, top + 11, 3.2, 5.5, 0, 0, 6.3); x.fill();
     x.globalCompositeOperation = 'source-atop'; const s1 = x.createLinearGradient(0, 0, W, 0); s1.addColorStop(0, 'rgba(120,150,190,.12)'); s1.addColorStop(.5, 'rgba(0,0,0,0)'); s1.addColorStop(1, 'rgba(0,8,18,.4)'); x.fillStyle = s1; x.fillRect(0, 0, W, H);
     const s2 = x.createLinearGradient(0, H * .55, 0, H); s2.addColorStop(0, 'rgba(0,0,0,0)'); s2.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = s2; x.fillRect(0, 0, W, H);
     const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
