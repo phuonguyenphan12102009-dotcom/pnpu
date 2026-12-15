@@ -4,6 +4,7 @@
 window.Items = (function () {
   const T = THREE, I = {};
   const RED = 0xa3202f, CREAM = 0xf3e3c0, GOLD = 0xd4af5a;
+  const lite = matchMedia('(pointer: coarse)').matches, q = lite ? .5 : 1, sg = n => Math.max(8, Math.round(n * q)); // điện thoại: bớt mặt, bỏ phản chiếu, bỏ lớp bóng, bớt đổ bóng
   // ===== Môi trường phản chiếu: vài tấm đèn mềm trên nền tối, mỗi renderer cần một bản riêng =====
   let cur = null, me;
   const envOf = r => {
@@ -14,11 +15,12 @@ window.Items = (function () {
       return pm.fromScene(s, .03).texture;
     } catch (e) { return null; }
   };
-  const mainEnv = () => me === undefined ? (me = Scene3D.ctx && Scene3D.ctx.ren ? envOf(Scene3D.ctx.ren) : null) : me;
+  const mainEnv = () => lite ? null : me === undefined ? (me = Scene3D.ctx && Scene3D.ctx.ren ? envOf(Scene3D.ctx.ren) : null) : me;
   // ===== Vật liệu và họa tiết =====
   const mat = (c, o = {}) => {
     const m = new T.MeshPhysicalMaterial(Object.assign({ color: c, roughness: .7, metalness: 0, emissive: c, emissiveIntensity: 0, envMapIntensity: .6 }, o));
-    if (cur) m.envMap = cur; m.userData.base = 0; return m;
+    if (cur) m.envMap = cur; else if (lite) { m.clearcoat = 0; m.metalness = Math.min(m.metalness, .4); m.roughness = Math.max(m.roughness, .3); } // không có phản chiếu thì kim loại phải bớt "kim" kẻo đen
+    m.userData.base = 0; return m;
   };
   const gold = (o = {}) => mat(GOLD, Object.assign({ metalness: 1, roughness: .22, envMapIntensity: 1.4, side: T.DoubleSide }, o));
   const cvs = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
@@ -33,8 +35,8 @@ window.Items = (function () {
   const wrap = (kind, c, f) => { const t = cvs(128, 128, x => { x.fillStyle = c; x.fillRect(0, 0, 128, 128); x.fillStyle = f; if (kind === 0) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { x.beginPath(); x.arc(i * 22 + (j % 2) * 11 + 10, j * 22 + 10, 4.5, 0, 6.3); x.fill(); } else if (kind === 1) for (let i = 0; i < 8; i++) x.fillRect(i * 16, 0, 6, 128); else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) starPath(x, i * 32 + 16 + (j % 2) * 16, j * 32 + 16, 7); }); t.repeat.set(2, 2); return t; };
   // ===== Hàm dựng hình =====
   const add = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
-  const ell = (g, m, rx, ry, rz, x, y, z, a = 0) => { const o = add(g, new T.SphereGeometry(1, 28, 20), m, x, y, z); o.scale.set(rx, ry, rz); o.rotation.z = a; return o; };
-  const sph = (g, m, r, x, y, z) => add(g, new T.SphereGeometry(r, 32, 24), m, x, y, z);
+  const ell = (g, m, rx, ry, rz, x, y, z, a = 0) => { const o = add(g, new T.SphereGeometry(1, sg(28), sg(20)), m, x, y, z); o.scale.set(rx, ry, rz); o.rotation.z = a; return o; };
+  const sph = (g, m, r, x, y, z) => add(g, new T.SphereGeometry(r, sg(32), sg(24)), m, x, y, z);
   const tube = (g, m, pts, r) => add(g, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 24, r, 10), m);
   const string = (g, len) => add(g, new T.CylinderGeometry(.004, .004, len, 5), mat(0xe8d9b0, { roughness: .8 }), 0, -len / 2, 0);
   const ext = (pts, o) => { const s = new T.Shape(); pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); return new T.ExtrudeGeometry(s, Object.assign({ depth: .05, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 3 }, o)); };
@@ -53,7 +55,7 @@ window.Items = (function () {
     const g = new T.Group(), gm = gold(); string(g, .1);
     add(g, new T.TorusGeometry(.017, .0035, 8, 20), gm, 0, -.105, 0);
     add(g, new T.LatheGeometry([[0, .02], [.013, .02], [.016, .01], [.03, .006], [.034, -.004], [.034, -.016], [.04, -.026], [.046, -.032], [0, -.032]].map(p => new T.Vector2(p[0], p[1])), 24), gm, 0, -.135, 0);
-    add(g, new T.SphereGeometry(.115, 48, 32), mat(0xffffff, Object.assign({ map: ballTex(base, a, b), roughness: .1, metalness: .3, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.4 }, o)), 0, -.26, 0);
+    add(g, new T.SphereGeometry(.115, sg(48), sg(32)), mat(0xffffff, Object.assign({ map: ballTex(base, a, b), roughness: .1, metalness: .3, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.4 }, o)), 0, -.26, 0);
     return g;
   };
   const ginger = () => {
@@ -159,7 +161,7 @@ window.Items = (function () {
   };
   // Mỗi loại chỉ dựng một mẫu, các món trong cảnh là bản sao dùng chung hình khối và vật liệu (nhẹ bộ nhớ)
   const cache = {}, hh = {};
-  const build = k => { const g = D[k].mk(); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; };
+  const build = k => { const g = D[k].mk(); g.traverse(o => { if (o.isMesh) o.castShadow = !lite || D[k].g === 'floor'; }); return g; };
   const make = (k, fresh, th) => {
     const prev = cur; cur = th ? te : mainEnv();
     try { if (fresh) return build(k); if (!cache[k]) { cache[k] = build(k); hh[k] = new T.Box3().setFromObject(cache[k]).getSize(new T.Vector3()).y; } return cache[k].clone(true); } finally { cur = prev; }
@@ -167,7 +169,7 @@ window.Items = (function () {
   let tr, ts, tc, te;
   function thumb(k) {
     if (!tr) {
-      tr = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); tr.setSize(144, 144); tr.toneMapping = T.ACESFilmicToneMapping; te = envOf(tr);
+      tr = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); tr.setSize(lite ? 96 : 144, lite ? 96 : 144); tr.toneMapping = T.ACESFilmicToneMapping; te = lite ? null : envOf(tr);
       ts = new T.Scene(); ts.add(new T.HemisphereLight(0xffffff, 0x8a6a5a, .9)); const l = new T.DirectionalLight(0xfff0d8, 1.3); l.position.set(2, 3, 4); ts.add(l); tc = new T.PerspectiveCamera(30, 1, .05, 10);
     }
     const m = make(k, true, true); m.rotation.y = -.5; ts.add(m);

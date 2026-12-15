@@ -3,12 +3,12 @@
   const S = Scene3D, X = S.ctx, { scene, cam, ren, ctl, M, tick } = X, T = THREE;
   const rnd = (a, b) => a + Math.random() * (b - a), still = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
   if (still) ctl.autoRotate = false;
-  ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
+  ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1; ren.shadowMap.enabled = !coarse; ren.shadowMap.type = T.PCFSoftShadowMap;
   scene.fog.color.set(0x14231d); scene.fog.density = .024;
 
   // Ánh sáng: đèn ấm phía trước có bóng mềm, ánh lạnh phía sau, trời đêm
   const hemi = scene.children.find(o => o.isHemisphereLight), sun = scene.children.find(o => o.isDirectionalLight);
-  hemi.intensity = .7; sun.intensity = .95; sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 512 : 1024, coarse ? 512 : 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0005;
+  hemi.intensity = .7; sun.intensity = .95; sun.castShadow = !coarse; sun.shadow.mapSize.set(coarse ? 512 : 1024, coarse ? 512 : 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0005;
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
   const rim = new T.DirectionalLight(0x8ab4ff, .45); rim.position.set(-6, 5, -8); scene.add(rim);
 
@@ -18,7 +18,7 @@
 
   // Mặt đất: gò tuyết thoai thoải, có hạt tuyết li ti
   scene.children.filter(o => o.geometry && o.geometry.type === 'CircleGeometry').forEach(o => scene.remove(o));
-  const gg = new T.PlaneGeometry(60, 60, 120, 120); gg.rotateX(-Math.PI / 2); const gp = gg.attributes.position;
+  const gg = new T.PlaneGeometry(60, 60, coarse ? 60 : 120, coarse ? 60 : 120); gg.rotateX(-Math.PI / 2); const gp = gg.attributes.position;
   for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), k = Math.min(Math.max((Math.hypot(x, z) - 6.5) / 5, 0), 1), s = k * k * (3 - 2 * k); gp.setY(i, s * (Math.sin(x * .35) * Math.cos(z * .3) * .35 + Math.sin(x * .9 + z * .7) * .12)); }
   gg.computeVertexNormals();
   const nc = document.createElement('canvas'); nc.width = nc.height = 256; const nx = nc.getContext('2d'), id = nx.createImageData(256, 256);
@@ -39,8 +39,8 @@
   const gh = (x, z) => { const k = Math.min(Math.max((Math.hypot(x, z) - 6.5) / 5, 0), 1); return k * k * (3 - 2 * k) * (Math.sin(x * .35) * Math.cos(z * .3) * .35 + Math.sin(x * .9 + z * .7) * .12); };
   const list = [], farCab = (x, z, d) => Math.hypot(x + 14, z + 12) > d, nt = coarse ? 5 : 7;
   for (let i = 0; i < nt; i++) { const a = i / nt * 6.283 + rnd(-.25, .25), r = rnd(19, 23); for (let k = 0; k < 2; k++) list.push({ x: Math.cos(a + k * .13) * (r + k * 1.8), z: Math.sin(a + k * .13) * (r + k * 1.8), s: rnd(1.5, 2.3) }); }   // cụm cây cao
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + rnd(-.3, .3), r = rnd(16.8, 18.5); list.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, s: rnd(.75, 1.1) }); }   // thông non phía trước
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + rnd(-.3, .3), r = rnd(28, 34); list.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, s: rnd(2.6, 3.4) }); }   // lớp xa mờ trong sương
+  for (let i = 0, N = coarse ? 4 : 8; i < N; i++) { const a = i / N * 6.283 + rnd(-.3, .3), r = rnd(16.8, 18.5); list.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, s: rnd(.75, 1.1) }); }   // thông non phía trước
+  for (let i = 0, N = coarse ? 4 : 8; i < N; i++) { const a = i / N * 6.283 + rnd(-.3, .3), r = rnd(28, 34); list.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, s: rnd(2.6, 3.4) }); }   // lớp xa mờ trong sương
   scene.add(...Fir.impostors(list.filter(t => farCab(t.x, t.z, 5)), gh)); // bỏ cây trùng chỗ nhà gỗ
 
   // Đồ vật rải trên tuyết: đụn tuyết, đá phủ tuyết, bụi cây có quả đỏ, cỏ khô nhô lên, đèn lồng
@@ -50,10 +50,10 @@
   const snowM = M(0xe3ecf3); snowM.roughness = .95;
   const jit = (g, f) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + f * Math.sin(x * 5 + z * 3) * Math.cos(y * 4); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; };
   const mounds = mk(), rocks = mk(), caps = mk(), bushes = mk(), berries = mk(), tufts = mk();
-  ring(26, 8, 17, (x, z, y) => mounds.push([x, y - .08, z, rnd(1, 2.6), rnd(.22, .5), rnd(1, 2.2), rnd(0, 3)]));
-  ring(14, 8.5, 16, (x, z, y) => { const s = rnd(.35, .9), sx = s * rnd(1, 1.5), sy = s * .7, sz = s * rnd(.9, 1.3), ry = rnd(0, 3); rocks.push([x, y + sy * .3, z, sx, sy, sz, ry]); caps.push([x, y + sy * .3 + sy * .55, z, sx * .78, sy * .42, sz * .78, ry]); });
-  ring(16, 8.5, 16, (x, z, y) => { for (let k = 0; k < 3; k++) { const ox = rnd(-.5, .5), oz = rnd(-.5, .5), r = rnd(.35, .65), px = x + ox, pz = z + oz; bushes.push([px, y + r * .5, pz, r * 1.15, r * .8, r * 1.15, rnd(0, 3)]); caps.push([px, y + r * .5 + r * .62, pz, r * .85, r * .3, r * .85, 0]); for (let q = 0; q < 5; q++) { const a = rnd(0, 6.283), e = rnd(.2, 1.1); berries.push([px + Math.cos(a) * Math.cos(e) * r * 1.1, y + r * .5 + Math.sin(e) * r * .8, pz + Math.sin(a) * Math.cos(e) * r * 1.1, 1, 1, 1, 0]); } } });
-  ring(70, 6.8, 15, (x, z, y) => { for (let k = 0; k < 3; k++) tufts.push([x + rnd(-.15, .15), y + .12, z + rnd(-.15, .15), 1, rnd(.6, 1.3), 1, 0, rnd(-.35, .35), rnd(-.35, .35)]); });
+  ring(coarse ? 12 : 26, 8, 17, (x, z, y) => mounds.push([x, y - .08, z, rnd(1, 2.6), rnd(.22, .5), rnd(1, 2.2), rnd(0, 3)]));
+  ring(coarse ? 7 : 14, 8.5, 16, (x, z, y) => { const s = rnd(.35, .9), sx = s * rnd(1, 1.5), sy = s * .7, sz = s * rnd(.9, 1.3), ry = rnd(0, 3); rocks.push([x, y + sy * .3, z, sx, sy, sz, ry]); caps.push([x, y + sy * .3 + sy * .55, z, sx * .78, sy * .42, sz * .78, ry]); });
+  ring(coarse ? 8 : 16, 8.5, 16, (x, z, y) => { for (let k = 0; k < 3; k++) { const ox = rnd(-.5, .5), oz = rnd(-.5, .5), r = rnd(.35, .65), px = x + ox, pz = z + oz; bushes.push([px, y + r * .5, pz, r * 1.15, r * .8, r * 1.15, rnd(0, 3)]); caps.push([px, y + r * .5 + r * .62, pz, r * .85, r * .3, r * .85, 0]); for (let q = 0; q < (coarse ? 3 : 5); q++) { const a = rnd(0, 6.283), e = rnd(.2, 1.1); berries.push([px + Math.cos(a) * Math.cos(e) * r * 1.1, y + r * .5 + Math.sin(e) * r * .8, pz + Math.sin(a) * Math.cos(e) * r * 1.1, 1, 1, 1, 0]); } } });
+  ring(coarse ? 30 : 70, 6.8, 15, (x, z, y) => { for (let k = 0; k < 3; k++) tufts.push([x + rnd(-.15, .15), y + .12, z + rnd(-.15, .15), 1, rnd(.6, 1.3), 1, 0, rnd(-.35, .35), rnd(-.35, .35)]); });
   fin(mounds, new T.SphereGeometry(1, 18, 10), snowM); fin(rocks, jit(new T.DodecahedronGeometry(1, 1), .22), M(0x6c7580)); fin(caps, new T.SphereGeometry(1, 14, 8), snowM);
   fin(bushes, jit(new T.IcosahedronGeometry(1, 2), .12), M(0x1d4a30)); fin(berries, new T.SphereGeometry(.05, 8, 6), M(0xc01f2f, .12)); fin(tufts, new T.ConeGeometry(.022, .36, 4), M(0x8a7a52));
   const lampM = M(0x1b1815), glowM = new T.MeshBasicMaterial({ color: new T.Color(0xffc878).multiplyScalar(1.4) }), lampGlow = [];
@@ -61,6 +61,7 @@
     const L = new T.Group(); L.position.set(x, gh(x, z), z); scene.add(L); const part = (geo, m, y) => { const o = new T.Mesh(geo, m); o.position.y = y; o.castShadow = true; L.add(o); return o; };
     part(new T.CylinderGeometry(.04, .06, 2, 8), lampM, 1); part(new T.CylinderGeometry(.11, .14, .14, 8), lampM, .07); part(new T.BoxGeometry(.22, .34, .22), glowM, 2.2); part(new T.CylinderGeometry(.02, .26, .2, 4), lampM, 2.47).rotation.y = Math.PI / 4;
     const sc = part(new T.SphereGeometry(1, 12, 8), snowM, 2.58); sc.scale.set(.2, .06, .2);
+    if (coarse) return; // điện thoại: bỏ quầng sáng đèn lồng, chỉ giữ ô kính phát sáng
     const gl = new T.Sprite(new T.SpriteMaterial({ map: tex, color: 0xffb860, transparent: true, opacity: .6, depthWrite: false, blending: T.AdditiveBlending })); gl.scale.set(2, 2, 1); gl.position.y = 2.2; L.add(gl); lampGlow.push(gl);
     const pool = new T.Mesh(new T.CircleGeometry(1.7, 24), new T.MeshBasicMaterial({ map: tex, color: 0xffc070, transparent: true, opacity: .3, depthWrite: false, blending: T.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.y = .06; L.add(pool);
   });

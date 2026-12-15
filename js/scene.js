@@ -2,7 +2,7 @@
   const stage = document.getElementById('stage');
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0c1712); scene.fog = new THREE.FogExp2(0x0c1712, .03);
   const cam = new THREE.PerspectiveCamera(50, 1, .1, 80); cam.position.set(7, 4.5, 10);
-  const coarse = matchMedia('(pointer: coarse)').matches, ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); ren.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 1.75)); stage.appendChild(ren.domElement);
+  const coarse = matchMedia('(pointer: coarse)').matches, ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); ren.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1 : 1.75)); stage.appendChild(ren.domElement);
   const ctl = new THREE.OrbitControls(cam, ren.domElement);
   Object.assign(ctl, { enableDamping: true, minDistance: 5, maxDistance: 20, maxPolarAngle: Math.PI * .49, autoRotate: true, autoRotateSpeed: .5 });
   ctl.target.set(0, 2, 0);

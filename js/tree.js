@@ -101,5 +101,5 @@ window.Fir = (function () {
   const X = Scene3D.ctx, tree = X.tree;
   tree.children.filter(o => o.geometry && o.geometry.type === 'TorusGeometry').forEach(o => tree.remove(o)); // bỏ vòng tuyết giả
   tree.children.filter(o => o.geometry && o.geometry.type === 'ConeGeometry').forEach(c => { c.material.color.set(0x10281a); c.material.emissive.set(0x10281a); c.scale.set(.9, 1, .9); }); // lõi tối, cũng là mặt để chạm chọn chỗ
-  X.scene.add(Fir.make([{ x: 0, z: 0, s: 1 }], [[.1, 1.7, 2], [1.2, 1.4, 1.8], [2.2, 1.05, 1.6]], 15, 11, 1.5, .62));
+  X.scene.add(Fir.make([{ x: 0, z: 0, s: 1 }], [[.1, 1.7, 2], [1.2, 1.4, 1.8], [2.2, 1.05, 1.6]], matchMedia('(pointer: coarse)').matches ? 10 : 15, 11, matchMedia('(pointer: coarse)').matches ? 1.05 : 1.5, .62));
 })();
