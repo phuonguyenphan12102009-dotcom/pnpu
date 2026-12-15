@@ -1,0 +1,17 @@
+{
+  "name": "Hòm thư Giáng sinh",
+  "short_name": "Hòm thư",
+  "description": "Gửi lời chúc riêng tư và treo món đồ lên cây thông Giáng sinh.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#6a0f24",
+  "theme_color": "#6a0f24",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
